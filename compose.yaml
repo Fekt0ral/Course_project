@@ -1,0 +1,38 @@
+services:
+  db:
+    mem_limit: 512m
+    cpus: 1.0
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: loans
+      POSTGRES_USER: loans
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - loans:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loans -d loans"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+  api:
+    mem_limit: 512m
+    cpus: 1.0
+    build: .
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      API_USERNAME: ${API_USERNAME:?}
+      API_PASSWORD: ${API_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  loans:
